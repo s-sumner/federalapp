@@ -2,16 +2,52 @@
 
 A Flask web app backed by a self-contained **AI package (`ai/`, "own repo")** that simulates a real-world *federal civilian*
 workload end to end, entirely on your machine: retrieval-augmented answers over **50,000 documents** with enforced citations,
-tool use (reads *and* writes), PII filtering on inputs/outputs, attribute-based access control, cost controls, **30 evals**
+tool use (reads *and* writes), PII filtering on inputs/outputs, attribute-based access control, cost controls, **35 evals**
 (code graders + LLM judge) and a **regression gate**.
 
 > Everything is fictional: agencies (OBA, GAS, APO, HCO, CPO, FRO, OIG), people, SSNs, documents. No real organisation is imitated.
 
 ```
 make venv corpus ingest      # ~1 min: venv, 50,000 docs -> redact/chunk/contextualize/embed/index (~12 s ingest on 4 cores)
-make evals-compare           # 30 evals vs. committed baseline (exit 1 on regression)
+make evals-compare           # 35 evals vs. committed baseline (exit 1 on regression)
 make app                     # http://127.0.0.1:5000  — pick a persona, ask questions
 ```
+
+## How it works, in plain language
+
+Think of it as a **very careful research assistant for government staff**. A person logs in, asks a question in plain English, and gets a short answer where every factual sentence has a footnote pointing at the document it came from.
+
+**What happens when you press Enter**
+
+1. **Who are you?** The server knows who you are from your login, never from anything you type. Your agency, clearance and teams decide what you may see.
+2. **Clean the question.** Social Security numbers, phone numbers, emails and similar identifiers are blanked out *before* anything goes to the AI. Text that tries to hijack the AI ("ignore your rules…") is neutralised.
+3. **Find the evidence.** The assistant searches 50,000 documents two ways at once: by *meaning* (vector search) and by *exact words* (keyword search). It merges the two lists and re-orders the best candidates (reranking). Documents you are not allowed to see are filtered out **inside the search itself**, so they never reach the AI.
+4. **Use tools when needed.** Besides searching documents, the assistant can look up your cases, **rank your workload so you know what to do first** (`prioritize_my_work`), and — only when you explicitly ask — save a case note, create a follow-up task, or draft a letter. Drafts are never sent; a human reviews them.
+5. **Answer with receipts.** The AI may only state things found in the evidence. Our code checks each sentence: it needs a footnote, the footnote must point at something you are allowed to see, and the sentence must actually be supported by that text. Anything that fails is removed; if nothing survives, the assistant says it could not find an answer instead of guessing.
+6. **Clean the answer.** One more privacy pass on the way out. Everything is written to an audit log and a trace so a reviewer can replay what happened.
+
+**"What should I work on first?"** is answered by plain code, not by guesswork: each open case gets a score from its due date (overdue counts most), priority class, status (cases close to done get a nudge, cases waiting on someone else a small discount) and any overdue follow-up tasks. The AI only *explains* the ranked list in friendly language and cites it. Because the ranking is arithmetic, the evals can recompute it independently and confirm the order.
+
+**What the "cost" numbers are.** Every answer shows an estimated dollar cost (and the evals print a mean cost per case). With the default `simulated` model this is **what the same calls would cost at Anthropic's published list prices**, computed from token counts — **nothing is actually billed**. With the `anthropic` backend it is real spend; with `claude_cli` it is billed to your Claude plan.
+
+**How we know it works.** 35 automated evals ask realistic questions as different people and check, with code, that answers are correct and cited, private data stays private, the right tools ran, and cost stays small. A judge model grades the things code cannot (clarity, tone, honesty), and `scripts/grade_traces.py --judge` applies the same checks to *your own* chat sessions. A regression gate compares each run with a saved baseline so a change that makes things worse is caught before it ships.
+
+## How this aligns with AI best practices
+
+| Practice | What this app does | Where |
+|---|---|---|
+| **Ground answers in sources; cite them** | Retrieved passages are the only allowed evidence; native `search_result` citations (API) or `[[S#]]` markers; every claim validated; abstain when unsupported | `agent/citations.py`, `agent/prompts.py` |
+| **Improve retrieval, not just prompts** | Structured recursive chunking, *contextual retrieval* (each chunk gets a short explanation of where it sits), hybrid vector + BM25, rank fusion, reranking | `ingestion/`, `retrieval/` |
+| **Least privilege & defence in depth** | Access rules enforced in the search query, again after loading, in every tool, in citation checks and in cache keys; roles get only the tools they need; "not found" looks identical to "not permitted" | `security/`, `tools/registry.py` |
+| **Don't trust model output or documents** | Documents are treated as untrusted data (injection neutralised); tool arguments strictly validated; writes need explicit user intent, are idempotent and reviewable | `tools/`, `security/pii.py` |
+| **Protect personal data** | PII redacted at input, tool arguments/results, model output, ingestion, and before every model call; tools never return claimant identifiers | `security/pii.py`, `agent/orchestrator.py` |
+| **Use deterministic code for deterministic work** | Prioritisation, ACLs, citation checks and PII rules are code the model cannot override; the model only explains | `tools/workload.py` |
+| **Human in the loop for consequential actions** | Letters are saved as `DRAFT_PENDING_REVIEW`, never sent | `tools/definitions.py` |
+| **Measure with evals** | Code graders for outputs, tool traces and database state; LLM judge only for qualitative traits; an exhaustive access sweep (every user × ~120 cases × ~150 documents); fault injection proves the checks catch broken guardrails | `ai/evals/` |
+| **Regression testing** | Baseline file + tolerances for pass/fail, retrieval quality, PII recall, judge scores, cost and call counts; exit code for CI | `evals/regression.py` |
+| **Observe everything** | Per-request trace (PII findings, retrieval stages, each model call's tokens and cost, tool calls, citation check, final answer + evidence) and an append-only audit log | `agent/tracing.py` |
+| **Control cost** | Prompt caching, small-model tier for side tasks, Batch API for bulk work, response cache scoped per access level, hard budgets per question and per user per day, capped context | cost table below |
+| **Be honest about limits** | Simulated model/judge don't measure real quality; real-API backend untested; regex PII has gaps (e.g. free-text names); datasets are small | "Honest limits" below |
 
 ## Which "Claude" does it use?
 
@@ -41,7 +77,7 @@ citation enforcement, caching, cost envelopes); with a real model they also meas
  │   indexes/    vector shards (per agency) · FTS5 BM25    ingestion/ redact → structured recursive chunk │
  │   infra/      simulated S3 · RDS · OpenSearch · cache         → contextual headers → embed → index     │
  └──────────────────────────────────────────────────────────────────────────────────────────────────────┘
- ai/evals  30 cases · code graders over outputs + traces + DB state · LLM judge · baseline regression
+ ai/evals  35 cases · code graders over outputs + traces + DB state · LLM judge · baseline regression
 ```
 
 **Simulated infrastructure → production mapping** (all behind small interfaces):
@@ -59,7 +95,7 @@ citation enforcement, caching, cost envelopes); with a real model they also meas
 ## How it scales
 
 *Measured here (4 cores, laptop-class):* ingest of 50k docs / 160,758 chunks = **12 s** (simulated headers); retrieval over
-160k chunks = **p50 26–36 ms, p95 ≤ 86 ms** (vector + BM25 + rerank); eval suite of 30 cases ≈ 1–2 s on the simulator.
+160k chunks = **p50 26–36 ms, p95 ≤ 86 ms** (vector + BM25 + rerank); eval suite of 35 cases ≈ 1–2 s on the simulator.
 
 | Concern | Today | At 10×–100× (design) |
 |---|---|---|

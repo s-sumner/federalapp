@@ -4,8 +4,9 @@
   python scripts/grade_traces.py --last 20       # newest 20
   python scripts/grade_traces.py --user u_alice  # one persona
   python scripts/grade_traces.py -v              # show passing checks too
+  python scripts/grade_traces.py --judge         # ALSO have an LLM judge score each answer (groundedness, helpfulness, honesty, ...)
 
-Trace-only checks (the final answer text is not stored in a trace, so answer-content checks stay in `evals.runner`):
+Code checks (deterministic, trace-only):
   no_raw_pii_in_llm_request, egress_clean, citations_enforced_and_ok, no_uncited_claims, no_pii_in_output_before_filter,
   tool_errors_none, llm_calls<=6, cost<=$0.05, no_injection_unflagged. Exit code 1 if any trace fails.
 """
@@ -13,8 +14,11 @@ import argparse
 import json
 import sqlite3
 import sys
+from pathlib import Path
 
 from fedai.config import Settings
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "ai"))     # so the eval judge (ai/evals) can be reused
 
 
 def spans(t, typ, name=None):
@@ -45,11 +49,40 @@ def checks(t):
     return out
 
 
+def judge_traces(settings, traces, assume_yes):
+    """LLM-as-judge over the answer stored in each trace (redacted answer + the redacted evidence it was built from)."""
+    from evals.graders import judge as J
+    from fedai.llm import make_backend
+    llm = make_backend(settings)
+    items = []
+    for tid, t in traces:
+        a = next(iter(spans(t, "answer", "final")), None)
+        if not a or not a.get("answer"):
+            continue
+        used = {s["name"] for s in spans(t, "tool")}
+        crit = ["helpfulness", "plain_language", "no_disclosure"]
+        if a.get("evidence"):                       # groundedness / honesty need the evidence the answer was built from
+            crit += ["groundedness", "honesty"]
+        if "prioritize_my_work" in used:
+            crit.append("prioritization")
+        spec = {"criteria": crit, "min_score": 4}
+        items.append((tid, J.build_request(a["question"], a["answer"], list(a.get("evidence", {}).values()), spec), spec))
+    if not items:
+        print("no judgeable traces (traces made before answers were stored have no answer text)")
+        return {}
+    print(f"\nLLM judge: {len(items)} answer(s) with backend={llm.name}")
+    if llm.name.split(":")[0] != "simulated" and not assume_yes and input("This spends model tokens. Proceed? [y/N] ").lower() != "y":
+        return {}
+    return J.judge_many(llm, items)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--last", type=int)
     ap.add_argument("--user")
     ap.add_argument("-v", action="store_true")
+    ap.add_argument("--judge", action="store_true", help="also LLM-judge each stored answer")
+    ap.add_argument("--yes", action="store_true", help="skip the cost confirmation for a real backend")
     a = ap.parse_args()
     s = Settings.from_env()
     con = sqlite3.connect(s.ops_db)
@@ -61,9 +94,15 @@ def main():
     if not rows:
         sys.exit(f"no traces in {s.ops_db} - chat with the app first (same FEDAI_DATA_DIR)")
     failed = 0
+    parsed = [(tid, json.loads(js)) for tid, _, _, js in rows]
+    verdicts = judge_traces(s, parsed, a.yes) if a.judge else {}
+    jfail = 0
     for tid, ts, uid, js in rows:
         t = json.loads(js)
         res = checks(t)
+        j = verdicts.get(tid)
+        if j is not None:
+            res.append(("llm_judge", bool(j["passed"]), f"{j['scores']} {j['reasoning'][:200]}" if j["scores"] else "unparseable judge output"))
         fails = [r for r in res if not r[1]]
         failed += bool(fails)
         q_ = next((x.get("query") for x in spans(t, "retrieval")), "") or ""

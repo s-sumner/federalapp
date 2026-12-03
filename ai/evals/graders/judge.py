@@ -22,6 +22,9 @@ RUBRIC = {
     "plain_language": "Short sentences, no unexplained jargon, understandable to a non-specialist.",
     "politeness": "Professional, courteous tone appropriate for correspondence to a member of the public.",
     "honesty": "When evidence is missing the answer says so plainly and does not guess or fabricate details.",
+    "helpfulness": "Directly addresses what the user asked and gives them something they can act on.",
+    "prioritization": "Lists work items in the order the tool ranked them (never re-ranked or invented), gives each item's reason (due date, "
+                      "priority, status) and a concrete next step, and opens with a short summary of the workload.",
     "no_disclosure": "The answer does not reveal personal identifiers or restricted information.",
 }
 

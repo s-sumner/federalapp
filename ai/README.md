@@ -10,7 +10,7 @@ ai/
 ├── pyproject.toml          package metadata (deps: numpy; optional: anthropic)
 ├── fedai/                  the library — see fedai/README.md for the file-by-file map and request flow
 │   ├── security/  infra/  data/  ingestion/  indexes/  retrieval/  llm/  tools/  agent/
-└── evals/                  30 evals + runner + regression gate — see evals/README.md
+└── evals/                  35 evals + runner + regression gate — see evals/README.md
 ```
 
 ## Request lifecycle (what talks to what)

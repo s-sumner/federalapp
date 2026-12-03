@@ -61,11 +61,25 @@ def session(path: Path):
         con.close()
 
 
+def _respread_due_dates(rows: list[dict]) -> None:
+    """Make the caseload look like a live queue: due dates are relative to *today* (deterministic per case), roughly 8% overdue,
+    12% due this week, 30% due in 8-30 days, the rest later. (Raw synthetic dates are fixed in 2025 and would all be years overdue.)"""
+    import datetime as _dt
+    import random
+    today = _dt.date.today()
+    for r in rows:
+        g = random.Random(r["case_id"])
+        x = g.random()
+        off = (-g.randint(1, 20) if x < .08 else g.randint(0, 7) if x < .20 else g.randint(8, 30) if x < .50 else g.randint(31, 90))
+        r["due"] = (today + _dt.timedelta(days=off)).isoformat()
+
+
 def seed_cases(path: Path, n_cases: int = 3000) -> int:
     from ..data.synth import make_case
     with session(path) as con:
         con.execute("DELETE FROM cases")
         rows = [make_case(i) for i in range(1, n_cases + 1)]
+        _respread_due_dates(rows)
         cols = list(rows[0].keys())
         con.executemany(f"INSERT INTO cases({','.join(cols)}) VALUES({','.join('?' * len(cols))})",
                         [tuple(r[c] for c in cols) for r in rows])
