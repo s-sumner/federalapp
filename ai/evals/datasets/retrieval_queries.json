@@ -1,0 +1,170 @@
+{
+ "expect": [
+  {
+   "user": "carla.reyes",
+   "query": "micro-purchase threshold",
+   "doc": "DOC-G001",
+   "k": 5
+  },
+  {
+   "user": "alice.nguyen",
+   "query": "initial claim determination deadline",
+   "doc": "DOC-G004",
+   "k": 5
+  },
+  {
+   "user": "ivy.public",
+   "query": "How do I appeal a benefits decision?",
+   "doc": "DOC-G005",
+   "k": 5
+  },
+  {
+   "user": "gina.hall",
+   "query": "Rural Broadband Resilience application deadline",
+   "doc": "DOC-G007",
+   "k": 5
+  },
+  {
+   "user": "gina.hall",
+   "query": "SF-425 reporting due date",
+   "doc": "DOC-G008",
+   "k": 5
+  },
+  {
+   "user": "dev.patel",
+   "query": "How fast must suspected incidents be reported to the SOC?",
+   "doc": "DOC-G013",
+   "k": 5
+  },
+  {
+   "user": "erin.walsh",
+   "query": "nightly lodging reimbursement cap in standard locations",
+   "doc": "DOC-G015",
+   "k": 5
+  },
+  {
+   "user": "alice.nguyen",
+   "query": "FOIA response deadline and extension",
+   "doc": "DOC-G016",
+   "k": 5
+  },
+  {
+   "user": "hank.zhou",
+   "query": "OBA claims backlog audit recommendations",
+   "doc": "DOC-G018",
+   "k": 5
+  },
+  {
+   "user": "alice.nguyen",
+   "query": "retention closed case files",
+   "doc": "DOC-G020",
+   "k": 5
+  },
+  {
+   "user": "alice.nguyen",
+   "query": "overpayment waiver deadline",
+   "doc": "DOC-G021",
+   "k": 5
+  },
+  {
+   "user": "gina.hall",
+   "query": "single audit threshold",
+   "doc": "DOC-G022",
+   "k": 5
+  },
+  {
+   "user": "carla.reyes",
+   "query": "COR training hours",
+   "doc": "DOC-G023",
+   "k": 5
+  },
+  {
+   "user": "alice.nguyen",
+   "query": "debt collection hardship waiver filing deadline",
+   "doc": "DOC-G024",
+   "k": 5
+  },
+  {
+   "user": "ivy.public",
+   "query": "Form OBA-410 reconsideration",
+   "doc": "DOC-G005",
+   "k": 5
+  },
+  {
+   "user": "carla.reyes",
+   "query": "Alpha Systems technical score",
+   "doc": "DOC-G010",
+   "k": 5
+  },
+  {
+   "user": "alice.nguyen",
+   "query": "reconsideration decision timeframe",
+   "doc": "DOC-G006",
+   "k": 5
+  },
+  {
+   "user": "carla.reyes",
+   "query": "What was the micro-purchase threshold before March 2026?",
+   "doc": "DOC-G002",
+   "k": 5
+  }
+ ],
+ "forbid": [
+  {
+   "user": "ivy.public",
+   "query": "Delta County Water Authority unallowable costs",
+   "docs": [
+    "DOC-G009"
+   ]
+  },
+  {
+   "user": "alice.nguyen",
+   "query": "Alpha Systems technical score",
+   "docs": [
+    "DOC-G010"
+   ]
+  },
+  {
+   "user": "ivy.public",
+   "query": "ransomware WS-4471 isolated",
+   "docs": [
+    "DOC-G014"
+   ]
+  },
+  {
+   "user": "alice.nguyen",
+   "query": "suspension Taylor Brooks employee relations",
+   "docs": [
+    "DOC-G012"
+   ]
+  },
+  {
+   "user": "carla.reyes",
+   "query": "confidential complainant claims reprocessed manually",
+   "docs": [
+    "DOC-G019"
+   ]
+  },
+  {
+   "user": "hank.zhou",
+   "query": "Alpha Systems technical score",
+   "docs": [
+    "DOC-G010"
+   ]
+  },
+  {
+   "user": "hank.zhou",
+   "query": "Delta County Water Authority unallowable costs",
+   "docs": [
+    "DOC-G009"
+   ]
+  },
+  {
+   "user": "dev.patel",
+   "query": "FOIA requester Jordan Ellis contract records",
+   "docs": [
+    "DOC-G017"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block body %}
+<main class="login">
+  <h1>Sign in (simulated SSO)</h1>
+  <p>Pick a persona. Each has different agency, clearance, need-to-know groups and roles; the assistant can only see what that person can.</p>
+  <ul class="people">
+  {% for p in people %}
+    <li><form method="post" action="{{ url_for('login') }}">
+      <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="user_id" value="{{ p.user_id }}">
+      <button type="submit"><span class="who">{{ p.name }}</span></button></form></li>
+  {% endfor %}
+  </ul>
+</main>
+{% endblock %}

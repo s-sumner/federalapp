@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Federal Services Assistant{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="top"><strong>Federal Services Assistant</strong><span class="badge">demo · fictional agencies · synthetic data</span>{% block nav %}{% endblock %}</header>
+  {% block body %}{% endblock %}
+</body>
+</html>

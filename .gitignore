@@ -1,0 +1,11 @@
+data/
+__pycache__/
+*.pyc
+.venv/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+ai/evals/results/*.json
+!ai/evals/results/.gitkeep
+instance/
+.env

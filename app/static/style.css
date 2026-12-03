@@ -1,0 +1,18 @@
+:root{--bg:#f5f6f8;--fg:#1b1f24;--muted:#5b6672;--card:#fff;--line:#d9dee4;--accent:#1a4480;--warn:#8a5a00}
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 system-ui,sans-serif;background:var(--bg);color:var(--fg)}
+.top{display:flex;gap:12px;align-items:center;padding:10px 16px;background:var(--accent);color:#fff}
+.top .badge{font-size:12px;opacity:.85}.top .me{margin-left:auto;font-size:13px}.inline{display:inline;margin:0}
+button{background:var(--accent);color:#fff;border:0;border-radius:6px;padding:8px 14px;cursor:pointer}button.ghost{background:#e8ecf1;color:var(--fg)}
+.login{max-width:640px;margin:32px auto;padding:0 16px}.people{list-style:none;padding:0;display:grid;gap:8px}
+.people button{width:100%;text-align:left;background:var(--card);color:var(--fg);border:1px solid var(--line)}
+.layout{display:grid;grid-template-columns:260px 1fr;gap:16px;max-width:1100px;margin:16px auto;padding:0 16px}
+aside{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px;height:fit-content}
+#log{display:flex;flex-direction:column;gap:12px;min-height:50vh}
+.msg{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px}.msg.user{background:#e8f0fb;align-self:flex-end;max-width:80%}
+.meta{font-size:12px;color:var(--muted);margin-top:6px}.warn{color:var(--warn);font-size:12px}
+.cites{margin:8px 0 0;padding-left:18px;font-size:13px}.cites a{color:var(--accent);cursor:pointer;text-decoration:underline}
+form#form{display:flex;gap:8px;margin-top:12px}textarea{flex:1;padding:8px;border:1px solid var(--line);border-radius:6px;font:inherit}
+.small{font-size:12px;color:var(--muted)}table{width:100%;font-size:12px;border-collapse:collapse}td,th{border-bottom:1px solid var(--line);padding:3px 4px;text-align:left}
+#modal{position:fixed;inset:0;background:#0007;display:grid;place-items:center}#modal[hidden]{display:none}
+.card{background:#fff;border-radius:8px;padding:16px;width:min(760px,92vw);max-height:80vh;overflow:auto}pre{white-space:pre-wrap;font:13px/1.5 ui-monospace,monospace}
+@media(max-width:800px){.layout{grid-template-columns:1fr}}
