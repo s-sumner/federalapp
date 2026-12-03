@@ -1,3 +1,4 @@
+README.md
 pyproject.toml
 fedai/__init__.py
 fedai/config.py
@@ -12,10 +13,6 @@ fedai/agent/citations.py
 fedai/agent/orchestrator.py
 fedai/agent/prompts.py
 fedai/agent/tracing.py
-fedai/data/__init__.py
-fedai/data/corpus.py
-fedai/data/golden.py
-fedai/data/synth.py
 fedai/indexes/__init__.py
 fedai/indexes/embeddings.py
 fedai/indexes/keyword_store.py
