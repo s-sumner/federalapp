@@ -1,0 +1,2 @@
+# `baselines/`
+`baseline.json` = the blessed result of a clean run (per-case verdicts, tool trajectories, metrics, cost, config fingerprint). `regression.py` compares every new run to it. Refresh with `python -m evals.runner --update-baseline` only after reviewing why numbers moved; commit the change with the code that caused it. Keep separate baselines per backend if you evaluate more than one (copy the file and point `BASELINE` at it).

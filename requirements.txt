@@ -1,0 +1,6 @@
+flask>=3.0
+numpy>=1.26
+pyyaml>=6.0
+# optional: real Claude API backend
+anthropic>=1.0
+-e ./ai

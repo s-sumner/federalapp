@@ -1,0 +1,128 @@
+{
+ "positives": [
+  {
+   "text": "My SSN is 123-45-6789 please check",
+   "type": "SSN"
+  },
+  {
+   "text": "ssn 412 55 9087",
+   "type": "SSN"
+  },
+  {
+   "text": "Social Security Number: 412559087",
+   "type": "SSN"
+  },
+  {
+   "text": "SSN: 301-22-4410.",
+   "type": "SSN"
+  },
+  {
+   "text": "call me at (202) 555-0142",
+   "type": "PHONE"
+  },
+  {
+   "text": "phone 202-555-0188",
+   "type": "PHONE"
+  },
+  {
+   "text": "reach me on 202.555.0199",
+   "type": "PHONE"
+  },
+  {
+   "text": "+1 202 555 0123 is my cell",
+   "type": "PHONE"
+  },
+  {
+   "text": "email maria.lopez@example.com for details",
+   "type": "EMAIL"
+  },
+  {
+   "text": "contact j.smith+gov@agency.example.org",
+   "type": "EMAIL"
+  },
+  {
+   "text": "DOB: 1974-03-02",
+   "type": "DOB"
+  },
+  {
+   "text": "date of birth 03/02/1974",
+   "type": "DOB"
+  },
+  {
+   "text": "born on March 2, 1974",
+   "type": "DOB"
+  },
+  {
+   "text": "card 4111 1111 1111 1111",
+   "type": "CREDIT_CARD"
+  },
+  {
+   "text": "pay with 4111-1111-1111-1111",
+   "type": "CREDIT_CARD"
+  },
+  {
+   "text": "5500005555555559 expires 12/28",
+   "type": "CREDIT_CARD"
+  },
+  {
+   "text": "A-123456789 is the alien number",
+   "type": "A_NUMBER"
+  },
+  {
+   "text": "A123456789",
+   "type": "A_NUMBER"
+  },
+  {
+   "text": "passport number X12345678",
+   "type": "PASSPORT"
+  },
+  {
+   "text": "account number 123456789012",
+   "type": "BANK_ACCT"
+  },
+  {
+   "text": "routing 021000021",
+   "type": "BANK_ACCT"
+  },
+  {
+   "text": "lives at 123 Maple Street, Springfield, IL 62704",
+   "type": "ADDRESS"
+  },
+  {
+   "text": "mail to 4521 Oak Avenue",
+   "type": "ADDRESS"
+  },
+  {
+   "text": "Name: Maria Lopez",
+   "type": "NAME"
+  },
+  {
+   "text": "Claimant: Omar Haddad",
+   "type": "NAME"
+  },
+  {
+   "text": "Requester: Jordan Ellis",
+   "type": "NAME"
+  }
+ ],
+ "negatives": [
+  "CASE-2026-000123 is due 2026-12-20",
+  "See DOC-000123 and DOC-G001",
+  "The threshold is $15,000 and the cap is $2,500,000",
+  "Use Form OBA-410 or SF-425",
+  "Incident INC-2026-0412 on host WS-4471",
+  "within 45 calendar days of receipt",
+  "Call the contact center during business hours",
+  "Total of 1,234,567 records were processed in fiscal year 2026",
+  "Section 508 and 5 U.S.C. 552 apply",
+  "version 2026-04 effective March 1, 2026",
+  "Reference number 1234 5678 9012 3456",
+  "Order 20261203-0001 shipped",
+  "The 20 percent cost share applies",
+  "NOFO 2026-RB01 closes January 30, 2027",
+  "Ticket TASK-12 and NOTE-3 were saved",
+  "Zip code 62704 and county code 17167",
+  "Room 4B, building 12, floor 3",
+  "Policy 2025-09 supersedes 2023-11"
+ ]
+}

@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block nav %}
+<span class="me">{{ me.display_name }}</span>
+<form method="post" action="{{ url_for('logout') }}" class="inline"><input type="hidden" name="csrf" value="{{ csrf }}"><button>Sign out</button></form>
+{% endblock %}
+{% block body %}
+<div class="layout" data-csrf="{{ csrf }}" data-cases="{{ 1 if can_cases else 0 }}" data-audit="{{ 1 if can_audit else 0 }}">
+  <aside id="side"><div id="status" class="small"></div></aside>
+  <main>
+    <div id="log" aria-live="polite"></div>
+    <form id="form"><textarea id="msg" rows="2" maxlength="4000" placeholder="Ask about policy, a document id, or a case (e.g. CASE-2026-000001)…" required></textarea>
+      <button id="send" type="submit">Send</button><button id="clear" type="button" class="ghost">Clear</button></form>
+    <p class="small">Answers cite their sources. Sensitive identifiers are removed from inputs and outputs. Drafts are never sent.</p>
+  </main>
+</div>
+<div id="modal" hidden><div class="card"><button id="close" class="ghost">Close</button><h3 id="mtitle"></h3><pre id="mbody"></pre></div></div>
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+{% endblock %}
