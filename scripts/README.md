@@ -7,3 +7,6 @@
 | `run_app.py` | Starts the Flask dev server on 127.0.0.1:5000. | `app.create_app` |
 | `split_ai_repo.sh DEST` | `git subtree split` of `ai/` into a standalone repo with history. | git |
 All honour `FEDAI_DATA_DIR` (default `./data`). The Makefile wraps them (`make corpus ingest app`).
+
+## `grade_traces.py`
+Grades the traces your own chat sessions wrote to `ops.sqlite` (`--last N`, `--user ID`, `-v`). Trace-only deterministic checks: no raw PII in any LLM request, egress clean, citation enforcement on and no uncited claims, no tool errors, ≤6 LLM calls, ≤$0.05. Exit 1 on any failure. Answer *content* checks need the expected facts, so they live in `ai/evals` (`python -m evals.runner`).
