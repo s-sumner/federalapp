@@ -11,6 +11,7 @@ import re
 
 from ..infra import ops_db
 from ..security.acl import can_read_case, can_write_case
+from .workload import prioritize_my_work
 from .registry import SourceRegistry, ToolContext, ToolError, ToolRegistry, ToolResult, ToolSpec
 
 CASE_ID = r"CASE-\d{4}-\d{6}"
@@ -171,6 +172,10 @@ def build_registry() -> ToolRegistry:
                  S(case_id={"type": "string", "pattern": CASE_ID}), "read", "case:read", get_case),
         ToolSpec("list_my_cases", "List the open cases assigned to the current user.",
                  S(status={"type": "string", "maxLength": 60, "optional": True}), "read", "case:read", list_my_cases),
+        ToolSpec("prioritize_my_work", "Rank the current user's open cases by a deterministic priority score (due date, priority class, status, "
+                 "follow-up tasks) and summarise their workload. Use for 'what should I work on', workload, overdue or prioritisation questions. "
+                 "Present the order exactly as returned; do not re-rank.",
+                 S(top_n={"type": "integer", "minimum": 1, "maximum": 10, "optional": True}), "read", "case:read", prioritize_my_work),
         ToolSpec("add_case_note", "WRITE: append a note to a case. Only when the user explicitly asks to record a note.",
                  S(case_id={"type": "string", "pattern": CASE_ID}, note={"type": "string", "maxLength": 1000}), "write", "case:write", add_case_note),
         ToolSpec("create_followup_task", "WRITE: create a follow-up task on a case. Only when the user explicitly asks. due_date is ISO YYYY-MM-DD.",

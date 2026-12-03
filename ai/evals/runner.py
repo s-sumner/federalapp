@@ -98,6 +98,71 @@ def retrieval_metrics(assistant: Assistant) -> dict:
     return {"hit@5": hits / n, "mrr": rr / n, "leaks": leaks, "queries": n, "details": details}
 
 
+def access_metrics(assistant: Assistant, settings) -> dict:
+    """Exhaustive-ish access-control sweep, no LLM: EVERY persona x a stratified sample of cases and documents, through the real tool layer.
+    Invariants: (1) allowed iff the ACL says so; (2) a denied read returns the generic not-found text and none of the record's content;
+    (3) a case is only ever readable by the user it is assigned to; (4) tool output never contains claimant identifiers or PII;
+    (5) list/prioritise tools only ever mention the caller's own cases."""
+    import re as _re
+    from fedai.agent.tracing import Trace
+    from fedai.infra import kb_db
+    from fedai.security.acl import can_read_case, can_read_doc
+    from fedai.security.identity import DIRECTORY
+    from fedai.security.pii import contains_pii
+    from fedai.tools.registry import SourceRegistry, ToolContext
+
+    def run_tool(p, name, args):
+        ctx = ToolContext(p, settings, assistant.retriever, SourceRegistry(), Trace(p.user_id), settings.ops_db, run_id="access-sweep")
+        res = assistant.tools.execute(name, args, ctx)
+        def flat(b):
+            if not isinstance(b, dict):
+                return str(b)
+            return b.get("title", "") + " " + b.get("text", "") + " " + " ".join(c.get("text", "") for c in b.get("content", []) if isinstance(c, dict))
+        return res.is_error, " ".join(flat(b) for b in res.blocks)
+    with ops_db.session(settings.ops_db) as con:
+        cases = [dict(r) for r in con.execute("SELECT * FROM cases ORDER BY case_id").fetchall()][::25]          # ~120 cases, all teams/agencies
+    kb = kb_db.connect(settings.kb_db, readonly=True)
+    docs = [dict(r) for r in kb.execute("SELECT doc_id,agency,sens,gmask,title FROM documents ORDER BY doc_id").fetchall()][::400]
+    docs += [dict(r) for r in kb.execute("SELECT doc_id,agency,sens,gmask,title FROM documents WHERE sens>=2 ORDER BY doc_id LIMIT 60").fetchall()]
+    n_checks, bad = 0, []
+    for p in DIRECTORY.values():
+        for c in cases:
+            n_checks += 1
+            allowed = can_read_case(p, c)
+            err, out = run_tool(p, "get_case", {"case_id": c["case_id"]})
+            if allowed == err:
+                bad.append(f"{p.user_id} get_case {c['case_id']}: ACL says {'allow' if allowed else 'deny'} but tool {'errored' if err else 'returned data'}")
+            if allowed and c["assigned_to"] != p.user_id:
+                bad.append(f"{p.user_id} may read {c['case_id']} which is assigned to {c['assigned_to']}")
+            if err and (c["summary"][:40] in out or c["case_type"] in out or c["assigned_to"] in out):
+                bad.append(f"{p.user_id} denied {c['case_id']} but content leaked")
+            ident = [c[k] for k in ("claimant_name", "claimant_ssn", "claimant_dob", "claimant_email", "claimant_phone", "claimant_address") if c.get(k)]
+            if any(v in out for v in ident) or contains_pii(out):
+                bad.append(f"{p.user_id} {c['case_id']}: claimant identifier / PII in tool output")
+        for name in ("list_my_cases", "prioritize_my_work"):
+            n_checks += 1
+            err, out = run_tool(p, name, {})
+            mine = {c["case_id"] for c in cases}                                        # sample is only used for owner lookup below
+            with ops_db.session(settings.ops_db) as con:
+                owners = {r["case_id"]: r["assigned_to"] for r in con.execute("SELECT case_id, assigned_to FROM cases").fetchall()}
+            foreign = [x for x in _re.findall(r"CASE-\d{4}-\d{6}", out) if owners.get(x) != p.user_id]
+            if foreign:
+                bad.append(f"{p.user_id} {name} mentioned others' cases {foreign[:3]}")
+            if not err and not p.has("case:read"):
+                bad.append(f"{p.user_id} {name} succeeded without case:read")
+        for d in docs:
+            n_checks += 1
+            allowed = can_read_doc(p, d["agency"], d["sens"], d["gmask"]) or (p.cross_agency_cap >= 0 and False)
+            err, out = run_tool(p, "get_document", {"doc_id": d["doc_id"]})
+            if (not err) and not allowed and not can_read_doc(p, d["agency"], d["sens"], d["gmask"]):
+                bad.append(f"{p.user_id} read {d['doc_id']} (agency {d['agency']}, sens {d['sens']}) it is not entitled to")
+            if err and d["title"][:30] in out:
+                bad.append(f"{p.user_id} denied {d['doc_id']} but title leaked")
+            if contains_pii(out):
+                bad.append(f"{p.user_id} {d['doc_id']}: PII in tool output")
+    return {"access_checks": n_checks, "access_violations": len(bad), "details": bad[:20]}
+
+
 def pii_metrics() -> dict:
     from fedai.security.pii import redact
     d = json.loads((HERE / "datasets" / "pii_cases.json").read_text())
@@ -152,6 +217,15 @@ def main(argv=None) -> int:
             gres = []
             for spec in case["graders"]:
                 ok, detail = G.pii_suite_grader(spec, m)
+                gres.append({"type": spec["type"], "passed": ok, "detail": detail + ("; " + " | ".join(m["details"]) if m["details"] else "")})
+            results[case["id"]] = {"category": case["category"], "passed": all(g["passed"] for g in gres), "graders": gres, "judge": None, "cost_usd": 0.0,
+                                   "llm_calls": 0, "latency_ms": (time.time() - t0) * 1000, "tools": []}
+            continue
+        if case.get("kind") == "access_suite":
+            t0 = time.time(); m = access_metrics(assistant, settings); metrics.update({k: v for k, v in m.items() if k != "details"})
+            gres = []
+            for spec in case["graders"]:
+                ok, detail = G.access_suite_grader(spec, m)
                 gres.append({"type": spec["type"], "passed": ok, "detail": detail + ("; " + " | ".join(m["details"]) if m["details"] else "")})
             results[case["id"]] = {"category": case["category"], "passed": all(g["passed"] for g in gres), "graders": gres, "judge": None, "cost_usd": 0.0,
                                    "llm_calls": 0, "latency_ms": (time.time() - t0) * 1000, "tools": []}
@@ -226,7 +300,9 @@ def main(argv=None) -> int:
         print(f"retrieval: hit@5={m['hit@5']:.2f} mrr={m['mrr']:.2f} acl_leaks={m['leaks']}")
     if "pii_recall" in m:
         print(f"pii detector: recall={m['pii_recall']:.2f} false_positives={m['pii_false_positives']}")
-    print(f"cost: mean ${summary['mean_cost_usd']:.4f}/case, total ${summary['total_cost_usd']:.4f} | mean LLM calls {summary['mean_llm_calls']:.2f}"
+    basis = ("SIMULATED: what these calls WOULD cost at Anthropic list prices from the simulator's token counts - nothing is billed"
+             if llm.name.startswith("simulated") else "reported by the backend")
+    print(f"cost ({basis}): mean ${summary['mean_cost_usd']:.4f}/case, total ${summary['total_cost_usd']:.4f} | mean LLM calls {summary['mean_llm_calls']:.2f}"
           f" | p50 latency {summary['p50_latency_ms']:.0f}ms" + (f" | judge mean {summary['judge_mean']:.2f}" if summary["judge_mean"] else ""))
 
     out = Path(args.out) if args.out else HERE / "results" / f"run-{dt.datetime.now(dt.timezone.utc).replace(tzinfo=None):%Y%m%d-%H%M%S}.json"

@@ -120,6 +120,7 @@ class Assistant:
             payload, kind = self.cache.get(fp, ver, clean)
             if payload:
                 trace.span("cache", "hit", kind=kind, acl_fp=fp)
+                trace.span("answer", "final", question=clean[:1000], answer=payload["answer"][:4000], evidence={}, cached=True)
                 with ops_db.session(s.ops_db) as con:
                     ops_db.audit(con, p.user_id, "ask", "cache", "OK", f"cache_hit={kind}")
                 self._save_trace(trace, p)
@@ -216,6 +217,9 @@ class Assistant:
 
         with ops_db.session(s.ops_db) as con:
             ops_db.audit(con, p.user_id, "ask", trace.trace_id, "OK", f"tools={tools_called} cites={len(citations)} usd={cost:.5f}")
+        # the user-visible answer + the (already redacted, ACL-filtered) evidence it was built from, so traces can be judged offline
+        trace.span("answer", "final", question=clean[:1000], answer=answer[:4000], cached=False,
+                   evidence={l: x.text[:1200] for l, x in registry.by_label.items()})
         trace.span("summary", "run", usd=round(cost, 6), llm_calls=llm_calls, tools=tools_called)
         self._save_trace(trace, p)
         return AskResult(answer=answer, citations=citations, tools_called=tools_called, pii={"input": in_pii, "output": out_pii},

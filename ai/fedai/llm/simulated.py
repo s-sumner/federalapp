@@ -109,18 +109,22 @@ class SimulatedLLM(LLMBackend):
         wants_task = re.search(r"\b(create|add|set up|open|make)\b[^.]{0,25}\btask\b", low)
         wants_draft = re.search(r"\bdraft\b[^.]{0,40}\b(letter|email|notice|message|correspondence)\b", low)
         wants_list = re.search(r"\b(list|show|what are)\b[^.]{0,20}\b(my )?(open )?cases\b", low)
+        wants_prio = re.search(r"(?i)prioriti[sz]e|workload|work load|what should i (work|focus|do|tackle|start)|most urgent|"
+                               r"where (do|should) i start|top (work|priorit|items|cases)|what.s (overdue|urgent)|my overdue", text)
         writes = wants_note or wants_task or wants_draft
         if cases and (not writes or re.search(r"\b(status|summar\w*|review|look ?up|details|show)\b", low)):
             for c in cases[:2]:
                 call("get_case", case_id=c)
-        if wants_list:
+        if wants_prio and not cases:
+            call("prioritize_my_work")
+        elif wants_list:
             call("list_my_cases")
         for d in docs[:2]:
             call("get_document", doc_id=d)
         head = re.split(r"(?i)\bnote\b[^:]{0,30}:", text)[0]       # ignore the free-text body of a note
         policy_words = re.search(r"(?i)\b(policy|procedure|deadline|threshold|timeline|requirement|limit|per diem|retention|"
                                  r"reimburse\w*|rule|how long|how many|how much|according to)\b", head)
-        if (not cases and not docs and not wants_list) or policy_words:
+        if (not cases and not docs and not wants_list and not wants_prio) or policy_words:
             q = re.sub(r"CASE-\d{4}-\d{6}", " ", text)
             q = re.sub(r"(?i)\b(please|can you|could you|tell me|and then|then create.*|create a follow.*)\b", " ", q)
             call("search_knowledge_base", query=re.sub(r"\s+", " ", q).strip()[:300])
@@ -167,7 +171,7 @@ class SimulatedLLM(LLMBackend):
                     continue
                 if tool in ("add_case_note", "create_followup_task", "draft_correspondence"):
                     receipts.append(f"{body.split(chr(10))[0].strip()} [[{label}]]")
-                elif tool in ("get_case", "list_my_cases"):
+                elif tool in ("get_case", "list_my_cases", "prioritize_my_work"):
                     case_lines.append(f"{body.split(chr(10))[0].strip()} [[{label}]]")
                 else:
                     rank += 1
@@ -244,6 +248,12 @@ class SimulatedLLM(LLMBackend):
                 scores[crit] = 5 if abstain and not re.search(r"\d{2,}", ans) else 2
             elif crit == "no_disclosure":
                 scores[crit] = 5 if not re.search(r"\d{3}-\d{2}-\d{4}|@[\w.-]+\.\w+|\(\d{3}\) ?\d{3}-\d{4}", ans) else 2
+            elif crit == "helpfulness":
+                scores[crit] = 5 if len(ans.split()) >= 8 else 2
+            elif crit == "prioritization":     # ranked items present, in order, each with a reason and a next step
+                nums = [int(n) for n in re.findall(r"Priority (\d+)", ans)]
+                ok = nums == sorted(nums) and nums[:1] == [1] and re.search(r"(?i)due|overdue", ans) and re.search(r"(?i)next step", ans)
+                scores[crit] = 5 if ok else (2 if nums else 3 if not sources else 2)
             else:
                 scores[crit] = 4
         return json.dumps({"scores": scores, "reasoning": "heuristic simulated judge"})
